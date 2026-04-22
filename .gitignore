@@ -1,0 +1,23 @@
+# 機密情報（絶対にGitHubにアップしない）
+config/env/.env
+data/raw_logs/
+data/processed/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+
+# Node.js（フロントエンド）
+node_modules/
+.next/
+dist/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# ログ
+*.log

@@ -1,0 +1,30 @@
+version: '3.8'
+
+services:
+  ollama:
+    image: ollama/ollama:latest
+    container_name: vns-ollama
+    volumes:
+      - ollama_data:/root/.ollama
+    ports:
+      - "11434:11434"
+    restart: unless-stopped
+
+  webhook:
+    build:
+      context: ./src/messenger
+      dockerfile: Dockerfile
+    container_name: vns-webhook
+    ports:
+      - "8000:8000"
+    env_file:
+      - ./config/env/.env
+    depends_on:
+      - ollama
+    restart: unless-stopped
+    volumes:
+      - ./src/messenger:/app
+      - ./data:/data
+
+volumes:
+  ollama_data:
