@@ -1,6 +1,6 @@
 # 外国人材派遣・紹介業務 自律型AI環境 設計図
-**プロジェクト定義書 Ver.3.2 — Mac mini M4 Pro導入・GitHub管理・ハイブリッド構成**
-最終更新: 2026-04-22
+**プロジェクト定義書 Ver.3.3 — Windows PC GPU導入・WSL2・qwen2.5:14b採用**
+最終更新: 2026-04-24
 
 ---
 
@@ -58,15 +58,15 @@ Facebook Messenger
     │
     │ Webhook（自動転送）
     ▼
-┌──────────────────┐   Cloudflare Tunnel  ┌─────────────────────────────────┐
-│  XServer VPS     │ ←─────────────────→ │    Mac mini M4 Pro              │
-│                  │    暗号化された       │                                 │
-│  FastAPI         │    安全なトンネル     │  Dify（AIワークフロー管理）      │
-│  Webhookサーバー  │                      │  Ollama（ローカルAI・gemma3）    │
-│  （公開窓口）     │                      │  ナレッジパイプライン            │
-│                  │                      │  個人情報・機密データ処理        │
-└──────────────────┘                      └─────────────────────────────────┘
-    │ 回答を返す
+┌──────────────────┐   Cloudflare Tunnel  ┌──────────────────────────────────────┐
+│  XServer VPS     │ ←─────────────────→ │  Windows PC（RTX 5060 Ti 16GB）       │
+│                  │    暗号化された       │                                      │
+│  FastAPI         │    安全なトンネル     │  WSL2（Linux環境）                   │
+│  Webhookサーバー  │                      │  ├ Dify（AIワークフロー管理）         │
+│  （公開窓口）     │                      │  ├ Ollama + qwen2.5:14b（GPU推論）   │
+│                  │                      │  └ ナレッジパイプライン              │
+└──────────────────┘                      │  個人情報・機密データを完全ローカル処理│
+    │ 回答を返す                           └──────────────────────────────────────┘
     ▼
 Facebook Messenger
 （スタッフへ返信）
@@ -76,14 +76,21 @@ Facebook Messenger
 
 | 役割 | 担当機器 | 理由 |
 |---|---|---|
-| 公開窓口（24時間稼働） | **XServer VPS** | インターネットから常時アクセス可能な固定IP |
-| AI処理・ナレッジ管理 | **Mac mini M4 Pro** | M4 ProはOllamaの動作が極めて高速。個人情報をクラウドに出さない |
-| 開発・コード管理 | **GitHub** | Mac mini・VPS両方に同じコードを配布 |
+| 公開窓口（24時間稼働） | **XServer VPS 2GB** | 固定IPで常時受付、軽量なので安価 |
+| AI処理・ナレッジ管理 | **Windows PC RTX 5060 Ti** | GPU（VRAM 16GB）でOllamaが爆速。個人情報をクラウドに出さない |
+| 開発・コード管理 | **GitHub** | VPS・Windows PC両方に同じコードを配布 |
 
 ### Cloudflare Tunnel とは
-VPSとMac miniを安全につなぐ無料のサービスです。
-「VPSが受け取ったメッセージをMac miniに転送する専用通路」をインターネット上に作ります。
-Mac miniのポート開放や固定IPは不要です。
+VPSとWindows PCを安全につなぐ無料のサービスです。
+「VPSが受け取ったメッセージをWindows PCに転送する専用通路」をインターネット上に作ります。
+Windows PCのポート開放や固定IPは不要です。
+
+### RTX 5060 Ti 16GBの威力
+| 比較 | CPU処理 | GPU処理（RTX 5060 Ti） |
+|---|---|---|
+| qwen2.5:14b の推論速度 | 5〜10トークン/秒 | **50〜80トークン/秒** |
+| スタッフへの応答時間 | 10〜20秒 | **1〜3秒** |
+| 同時対応数 | 1件ずつ | **複数並行可** |
 
 ### データの流れ詳細
 
@@ -249,7 +256,7 @@ AIが「回答できない」と判断した場合の担当者通知方法：
 | AI・ナレッジ処理 | **Dify + Ollama** | **Mac mini** | M4 Pro高速処理・個人情報保護 |
 | VPS↔Mac mini接続 | **Cloudflare Tunnel** | 両方 | 無料・安全・ポート不要 |
 | コンテナ管理 | **Docker Compose** | 両方 | Mac・VPS共通で移行容易 |
-| ローカルLLM | **Ollama**（gemma3） | **Mac mini** | M4 Proで高速推論・無料 |
+| ローカルLLM | **Ollama + qwen2.5:14b** | **Windows PC** | RTX 5060 Ti GPU推論・日越対応・無料 |
 | クラウドLLM | Claude API（Sonnet 4.6） | クラウド | 複雑な翻訳・論理推論（匿名化済みのみ） |
 | コード管理 | **GitHub**（privateリポジトリ） | クラウド | VPS・Mac mini両方にデプロイ |
 | 自律実行 | **OpenClaw** | Mac mini | 週次パイプライン定期実行 |
@@ -260,7 +267,7 @@ AIが「回答できない」と判断した場合の担当者通知方法：
 | 機器 | 役割 | 必要スペック |
 |---|---|---|
 | **XServer VPS** | FastAPIのみ（軽量） | **2GBプラン**（月額約900円）で十分 |
-| **Mac mini M4 Pro** | Dify + Ollama + パイプライン | 購入済み。M4 Proは余裕で対応可能 |
+| **Windows PC** | WSL2 + Dify + Ollama（GPU） | RTX 5060 Ti 16GB VRAM。qwen2.5:14bを余裕で動作 |
 
 ---
 
@@ -275,7 +282,7 @@ AIが「回答できない」と判断した場合の担当者通知方法：
 foreign-staff-project/          ← GitHubリポジトリのルート
 ├── .gitignore                  # .envなど機密ファイルを除外
 ├── docker-compose.yml          # VPS用（FastAPIのみ）
-├── docker-compose.macmini.yml  # Mac mini用（Dify + Ollama + パイプライン）
+├── docker-compose.local.yml    # Windows PC用（Ollama GPU + Webhook開発用）
 ├── src/
 │   ├── messenger/              # ★VPS上で動く：Webhook・自動応答
 │   │   ├── webhook.py

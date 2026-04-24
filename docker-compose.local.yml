@@ -1,0 +1,42 @@
+version: '3.8'
+
+# Windows PC（RTX 5060 Ti）+ WSL2 用
+# GPU加速Ollamaで高速AI推論を実現
+
+services:
+  ollama:
+    image: ollama/ollama:latest
+    container_name: vns-ollama
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    volumes:
+      - ollama_data:/root/.ollama
+    ports:
+      - "11434:11434"
+    restart: unless-stopped
+
+  webhook:
+    build:
+      context: ./src/messenger
+      dockerfile: Dockerfile
+    container_name: vns-webhook
+    ports:
+      - "8000:8000"
+    env_file:
+      - ./config/env/.env
+    depends_on:
+      - ollama
+    restart: unless-stopped
+    volumes:
+      - ./src/messenger:/app
+      - ./data:/data
+    extra_hosts:
+      - "host-gateway:host-gateway"
+
+volumes:
+  ollama_data:
